@@ -2,10 +2,16 @@ package org.korosoft.jenkins.plugin.rtp.parser;
 
 //import org.eclipse.mylyn.wikitext.confluence.core.ConfluenceLanguage;
 //import org.eclipse.mylyn.wikitext.core.parser.builder.HtmlDocumentBuilder;
+import net.sf.json.JSONObject;
 import org.korosoft.jenkins.plugin.rtp.MarkupParser;
 import org.korosoft.jenkins.plugin.rtp.Messages;
 
 //import java.io.StringWriter;
+
+import org.jsoup.Jsoup;
+import org.jsoup.safety.Safelist;
+
+import java.util.Iterator;
 
 /*
 
@@ -42,15 +48,46 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
 /**
- * HTML markup parser which actually does not do anything
+ * HTML markup parser, using safelist in jsoup to escape the input HTML
  *
  * @author Dmitry Korotkov
  * @since 1.0
  */
 public class HTMLMarkupParser implements MarkupParser {
 
+    private Safelist htmlSafeList;
+    private String[] tagAllowList;
+    private String[] tagAttributesAllowList;
+
+    public HTMLMarkupParser() {
+        this.htmlSafeList = Safelist.relaxed();
+        this.tagAllowList = null;
+        this.tagAttributesAllowList = null;
+    }
+
+    public void setTagAllowListInString(String htmlTagAllowList) {
+        if (htmlTagAllowList != null && !htmlTagAllowList.isEmpty()) {
+            this.tagAllowList = htmlTagAllowList.trim().split("\\s*,\\s*");
+            if (!this.tagAllowList[0].isEmpty()) {
+                this.htmlSafeList.addTags(this.tagAllowList);
+            }
+        }
+    }
+
+    public void setTagAttributesListInString(String htmlTagAttributesAllowList) {
+        if (htmlTagAttributesAllowList != null && !htmlTagAttributesAllowList.isEmpty()) {
+            this.tagAttributesAllowList = htmlTagAttributesAllowList.trim().split("\\s*,\\s*");
+            if (!this.tagAttributesAllowList[0].isEmpty()) {
+                this.htmlSafeList.addAttributes(":all", this.tagAttributesAllowList);
+            }
+        }
+    }
+
     public String parse(String markupText) {
-        return markupText;
+        if (htmlSafeList == null) {
+            htmlSafeList = Safelist.relaxed();
+        }
+        return Jsoup.clean(markupText, htmlSafeList);
     }
 
     public String getName() {
