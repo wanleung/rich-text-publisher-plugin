@@ -33,7 +33,7 @@ public class RichTextPublisherStepExecution extends AbstractSynchronousNonBlocki
 	@Override
 	protected Void run() throws Exception {
 		
-		RichTextPublisher rtp = new RichTextPublisher(step.getStableText(), step.getUnstableText(), step.getFailedText(), step.getAbortedText(), step.getUnstableAsStable(), step.getFailedAsStable(), step.getAbortedAsStable(), step.getParserName(), step.getNullAction());
+		RichTextPublisher rtp = new RichTextPublisher(step.getStableText(), step.getUnstableText(), step.getFailedText(), step.getAbortedText(), step.getUnstableAsStable(), step.getFailedAsStable(), step.getAbortedAsStable(), step.getParserName(), step.getNullAction() ,step.getHtmlTagAllowList(), step.getHtmlTagAttributesAllowList());
 		rtp.perform(build, workspace, launcher, listener);
 		return null;
 	}

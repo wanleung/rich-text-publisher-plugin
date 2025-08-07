@@ -46,6 +46,7 @@ import hudson.util.FormValidation;
 import hudson.util.ListBoxModel;
 import jenkins.tasks.SimpleBuildStep;
 
+import net.sf.json.JSONObject;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.logging.Log;
@@ -54,9 +55,11 @@ import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.HttpResponse;
 import org.kohsuke.stapler.QueryParameter;
+import org.korosoft.jenkins.plugin.rtp.parser.HTMLMarkupParser;
 
 import javax.annotation.Nonnull;
 import javax.servlet.ServletException;
+import javax.swing.text.html.HTML;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
@@ -84,8 +87,11 @@ public class RichTextPublisher extends Recorder implements SimpleBuildStep  {
     private String parserName;
     private transient MarkupParser markupParser;
 
+    private String htmlTagAllowList;
+    private String htmlTagAttributesAllowList;
+
     @DataBoundConstructor
-    public RichTextPublisher(String stableText, String unstableText, String failedText, String abortedText, Boolean unstableAsStable, Boolean failedAsStable, Boolean abortedAsStable, String parserName, String nullAction) {
+    public RichTextPublisher(String stableText, String unstableText, String failedText, String abortedText, Boolean unstableAsStable, Boolean failedAsStable, Boolean abortedAsStable, String parserName, String nullAction, String htmlTagAllowList, String htmlTagAttributesAllowList) {
         this.stableText = stableText;
         this.unstableText = unstableText;
         this.failedText = failedText;
@@ -94,6 +100,8 @@ public class RichTextPublisher extends Recorder implements SimpleBuildStep  {
         this.unstableAsStable = unstableAsStable == null ? Boolean.TRUE : unstableAsStable;
         this.failedAsStable = failedAsStable == null ? Boolean.TRUE : failedAsStable;
         this.abortedAsStable = abortedAsStable == null ? Boolean.TRUE : abortedAsStable;
+        this.htmlTagAllowList = htmlTagAllowList;
+        this.htmlTagAttributesAllowList = htmlTagAttributesAllowList;
         setParserName(parserName);
     }
 
@@ -168,6 +176,16 @@ public class RichTextPublisher extends Recorder implements SimpleBuildStep  {
     public String getParserName() {
         return parserName;
     }
+
+    public void setHtmlTagAllowList(String htmlTagAllowList) { this.htmlTagAllowList = htmlTagAllowList; }
+
+    public String getHtmlTagAllowList() { return this.htmlTagAllowList; }
+
+    public void setHtmlTagAttributesAllowList(String htmlTagAttributesAllowList) {
+        this.htmlTagAttributesAllowList = htmlTagAttributesAllowList;
+    }
+
+    public String getHtmlTagAttributesAllowList() { return this.htmlTagAttributesAllowList; }
 
     public void setParserName(String parserName) {
         if (parserName == null || !DescriptorImpl.markupParsers.containsKey(parserName)) {
@@ -252,8 +270,13 @@ public class RichTextPublisher extends Recorder implements SimpleBuildStep  {
             }
             start = matcher.end();
         }
-        
-        AbstractRichTextAction action = new BuildRichTextAction(build, getMarkupParser().parse(replaceVars(parsedText, vars)));
+
+        MarkupParser parser = getMarkupParser();
+        if (parser.getClass().equals(HTMLMarkupParser.class)) {
+            ((HTMLMarkupParser) parser).setTagAllowListInString(this.htmlTagAllowList);
+            ((HTMLMarkupParser) parser).setTagAttributesListInString(this.htmlTagAttributesAllowList);
+        }
+        AbstractRichTextAction action = new BuildRichTextAction(build, parser.parse(replaceVars(parsedText, vars)));
         build.addOrReplaceAction(action);
         build.save();
         

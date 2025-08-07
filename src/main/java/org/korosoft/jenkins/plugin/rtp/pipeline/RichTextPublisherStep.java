@@ -51,6 +51,9 @@ public class RichTextPublisherStep extends AbstractStepImpl {
 	private Boolean abortedAsStable = true;
 	
 	private transient MarkupParser markupParser;
+
+	private String htmlTagAllowList;
+	private String htmlTagAttributesAllowList;
 	
 	@DataBoundConstructor
 	public RichTextPublisherStep() {
@@ -128,14 +131,21 @@ public class RichTextPublisherStep extends AbstractStepImpl {
         this.parserName = parserName==null? "HTML":parserName;
         this.markupParser = DescriptorImpl.markupParsers.get(parserName);
     }
-    
+
     public MarkupParser getMarkupParser() {
         if (markupParser == null) {
             markupParser = DescriptorImpl.markupParsers.get(parserName);
         }
         return markupParser;
     }
- 
+
+    public String getHtmlTagAllowList() { return htmlTagAllowList; }
+    @DataBoundSetter
+    public void setHtmlTagAllowList(String htmlTagAllowList) { this.htmlTagAllowList = htmlTagAllowList==null? "": htmlTagAllowList; }
+
+    public String getHtmlTagAttributesAllowList() { return htmlTagAttributesAllowList; }
+    @DataBoundSetter
+    public void setHtmlTagAttributesAllowList(String htmlTagAttributesAllowList) { this.htmlTagAttributesAllowList = htmlTagAttributesAllowList==null? "{}": htmlTagAttributesAllowList; }
     
 	@Extension
     public static class DescriptorImpl extends AbstractStepDescriptorImpl {
